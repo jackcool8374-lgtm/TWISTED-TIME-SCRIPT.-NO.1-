@@ -1,0 +1,350 @@
+-- // Targ Bot Script // --
+
+-- Configuration
+local layer = "Baseplate"
+local speed = 50
+local hitboxSize = 10
+local immuneLayers = {"ServiceLayer", "Workplace"}
+
+-- Variables
+local character = game.Players.LocalPlayer.Character
+local humanoid = character:WaitForChild("Humanoid")
+local model = character:WaitForChild("Model")
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+local head = character:WaitForChild("Head")
+local torso = character:WaitForChild("Torso")
+local leftArm = character:WaitForChild("Left Arm")
+local rightArm = character:WaitForChild("Right Arm")
+local leftLeg = character:WaitForChild("Left Leg")
+local rightLeg = character:WaitForChild("Right Leg")
+
+-- Functions
+local function Targ(layer)
+    if game.Workspace:FindFirstChild(layer) then
+        humanoidRootPart.CFrame = game.Workspace[layer].CFrame
+    end
+end
+
+local function Untarg(layer)
+    if game.Workspace:FindFirstChild(layer) then
+        humanoidRootPart.CFrame = game.Workspace[layer].CFrame + Vector3.new(0, 10, 0)
+    end
+end
+
+local function Immune(layer)
+    if table.find(immuneLayers, layer) then
+        humanoidRootPart.CanCollide = false
+    end
+end
+
+-- Command Handler
+game.StarterGui.ScreenGui.Frame.TextLabel.Text = "Type /Targ <layer> to target a layer, /Untarg <layer> to untarg, /Immune <layer> to make immune"
+
+while true do
+    if game:GetService("RunService").RenderStepped:Wait() then
+        local input = game:GetService("UserInputService"):GetFocusedTextBox()
+        if input then
+            local command = input:GetFocusedText()
+            if command:sub(1, 1) == "/" then
+                local args = command:sub(2):split(" ")
+                if args[1] == "Targ" then
+                    Targ(args[2])
+                elseif args[1] == "Untarg" then
+                    Untarg(args[2])
+                elseif args[1] == "Immune" then
+                    Immune(args[2])
+                end
+            end
+        end
+    end
+end
+
+-- TP Walk
+while true do
+    if game:GetService("RunService").RenderStepped:Wait() then
+        local input = game:GetService("UserInputService"):GetFocusedTextBox()
+        if input then
+            local command = input:GetFocusedText()
+            if command:sub(1, 1) == "/" then
+                local args = command:sub(2):split(" ")
+                if args[1] == "Targ" then
+                    humanoidRootPart.Velocity = humanoidRootPart.CFrame.LookVector * speed
+                end
+            end
+        end
+    end
+end
+
+-- Super Hitbox
+while true do
+    if game:GetService("RunService").RenderStepped:Wait() then
+        local input = game:GetService("UserInputService"):GetFocusedTextBox()
+        if input then
+            local command = input:GetFocusedText()
+            if command:sub(1, 1) == "/" then
+                local args = command:sub(2):split(" ")
+                if args[1] == "Targ" then
+                    humanoidRootPart.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+                end
+            end
+        end
+    end
+end
+--// Basic Command Script
+local Players = game:GetService("Players")
+local Player = Players.LocalPlayer
+local Character = Player.Character or Player.CharacterAdded:Wait()
+local Humanoid = Character:WaitForChild("Humanoid")
+
+local prefix = "!"
+
+--// Variables
+local targetPlayer = nil
+local loopKill = false
+local blockEnabled = false
+
+--// Get player by name
+local function getPlayer(name)
+	for _, plr in pairs(Players:GetPlayers()) do
+  if string.lower(plr.Name):sub(1, #name) == string.lower(name) then
+   return plr
+  end
+	end
+end
+
+--// Commands
+local function runCommand(msg)
+	local args = string.split(msg, " ")
+	local cmd = string.lower(args[1])
+
+	-- trg.<player>
+	if string.find(cmd, "trg.") then
+  local name = string.sub(cmd, 5)
+  targetPlayer = getPlayer(name)
+	end
+
+	-- untrg
+	if cmd == "untrg" then
+  targetPlayer = nil
+	end
+
+	-- idle
+	if cmd == "idle" then
+  Humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+	end
+
+	-- speed <number>
+	if cmd == "speed" and args[2] then
+  Humanoid.WalkSpeed = tonumber(args[2])
+	end
+
+	-- height <number>
+	if cmd == "height" and args[2] then
+  Character:MoveTo(Character.PrimaryPart.Position + Vector3.new(0, tonumber(args[2]), 0))
+	end
+
+	-- tpwalk on/off
+	if cmd == "tpwalk" then
+  if args[2] == "on" then
+   Humanoid:GetPropertyChangedSignal("MoveDirection"):Connect(function()
+    if Humanoid.MoveDirection.Magnitude > 0 then
+     Character:MoveTo(Character.PrimaryPart.Position + Humanoid.MoveDirection * 5)
+    end
+   end)
+  end
+	end
+
+	-- hitbox
+	if cmd == "hitbx" then
+  for _, plr in pairs(Players:GetPlayers()) do
+   if plr ~= Player and plr.Character then
+    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+    if hrp then
+     hrp.Size = Vector3.new(10,10,10)
+     hrp.Transparency = 0.5
+     hrp.CanCollide = false
+    end
+   end
+  end
+	end
+
+	-- loop-kill
+	if cmd == "loop-kill" and targetPlayer then
+  loopKill = true
+  task.spawn(function()
+   while loopKill and targetPlayer and targetPlayer.Character do
+    targetPlayer.Character:BreakJoints()
+    task.wait(1)
+   end
+  end)
+	end
+
+	-- immune
+	if cmd == "immune" then
+  Humanoid.MaxHealth = math.huge
+  Humanoid.Health = math.huge
+	end
+
+	-- unimmune
+	if cmd == "unimmune" then
+  Humanoid.MaxHealth = 100
+  Humanoid.Health = 100
+	end
+
+	-- block on/off
+	if cmd == "block" and args[2] then
+  if args[2] == "on" then
+   blockEnabled = true
+  elseif args[2] == "off" then
+   blockEnabled = false
+  end
+	end
+end
+
+--// Chat Listener
+Player.Chatted:Connect(function(msg)
+	if string.sub(msg, 1, 1) == prefix then
+  runCommand(string.sub(msg, 2))
+	end
+end)
+-- Settings
+local Player = game.Players.LocalPlayer
+local Character = Player.Character
+local Humanoid = Character:WaitForChild("Humanoid")
+local CommandChannel = game.ReplicatedStorage:WaitForChild("CommandChannel")
+
+-- Define the bot commands
+local function target(layer)
+    local target = game.Workspace:WaitForChild(layer)
+    Humanoid.Target = target
+end
+
+local function untarg(layer)
+    Humanoid.Target = nil
+end
+
+local function immune(layer)
+    local character = game.Players.LocalPlayer.Character
+    local humanoid = character:WaitForChild("Humanoid")
+    local parts = {character:WaitForChild("Head"), character:WaitForChild("Torso"), character:WaitForChild("Left Arm"), character:WaitForChild("Right Arm"), character:WaitForChild("Left Leg"), character:WaitForChild("Right Leg")}
+    for _, part in pairs(parts) do
+        part.CanCollide = false
+    end
+end
+
+-- Function to make the character super speed
+local function superSpeed()
+    local humanoid = game.Players.LocalPlayer.Character:WaitForChild("Humanoid")
+    humanoid.WalkSpeed = 100
+    humanoid.JumpPower = 100
+end
+
+-- Function to make the character attack
+local function attack()
+    local character = game.Players.LocalPlayer.Character
+    local humanoid = character:WaitForChild("Humanoid")
+    local parts = {character:WaitForChild("Head"), character:WaitForChild("Torso"), character:WaitForChild("Left Arm"), character:WaitForChild("Right Arm"), character:WaitForChild("Left Leg"), character:WaitForChild("Right Leg")}
+    for _, part in pairs(parts) do
+        part.Size = 100
+    end
+end
+
+-- Function to update the label
+local function UpdateLabel(text)
+    local label = game.ReplicatedStorage:WaitForChild("Label")
+    label.Text = text
+end
+
+-- Function to create a new tab
+local function NewTab(name)
+    local tab = game.ReplicatedStorage:WaitForChild("Tab"):Clone()
+    tab.Name = name
+    tab.Parent = game.ReplicatedStorage
+    return tab
+end
+
+-- Function to create a new button
+local function NewButton(name, info, callback)
+    local button = game.ReplicatedStorage:WaitForChild("Button"):Clone()
+    button.Name = name
+    button.ButtonInfo = info
+    button.Clicked:Connect(callback)
+    return button
+end
+
+-- Create the UI
+local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/xHeptc/Kavo-UI-Library/main/source.lua"))()
+local Tab = NewTab("TWISTED")
+local Button = NewButton("ButtonText", "ButtonInfo", function()
+    print("Clicked")
+end)
+Button.Parent = Tab
+Library.CreateLib("TITLE", "DarkTheme")
+
+-- Connect the commands to the UI
+CommandChannel.OnEvent:Connect(function(player, command)
+    if command == "/Targ" then
+        local layer = CommandChannel:WaitForChild("layer")
+        target(layer.Value)
+    elseif command == "/untarg" then
+        local layer = CommandChannel:WaitForChild("layer")
+        untarg(layer.Value)
+    elseif command == "/Immune" then
+        local layer = CommandChannel:WaitForChild("layer")
+        immune(layer.Value)
+    end
+end)
+
+-- Connect the super speed to the UI
+CommandChannel.OnEvent:Connect(function(player, command)
+    if command == "/superSpeed" then
+        superSpeed()
+    end
+end)
+
+-- Connect the attack to the UI
+CommandChannel.OnEvent:Connect(function(player, command)
+    if command == "/attack" then
+        attack()
+    end
+end)
+
+-- Connect the update label to the UI
+CommandChannel.OnEvent:Connect(function(player, command)
+    if command == "/UpdateLabel" then
+        local text = CommandChannel:WaitForChild("text")
+        UpdateLabel(text.Value)
+    end
+end)
+-- This runs automatically for each player
+
+local player = game.Players.LocalPlayer
+print("Script is running for:", player.Name)
+
+game.Players.LocalPlayer
+local player = game.Players.LocalPlayer
+
+local function onCharacterAdded(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.WalkSpeed = 32
+end
+
+if player.Character then
+	onCharacterAdded(player.Character)
+end
+
+player.CharacterAdded:Connect(onCharacterAdded)
+local player = game.Players.LocalPlayer
+
+local function onCharacterAdded(character)
+	local humanoid = character:WaitForChild("Humanoid")
+	humanoid.WalkSpeed = 32
+end
+
+if player.Character then
+	onCharacterAdded(player.Character)
+end
+
+player.CharacterAdded:Connect(onCharacterAdded)
+humanoid.WalkSpeed
+
